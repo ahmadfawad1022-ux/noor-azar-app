@@ -75,7 +75,7 @@ class _ProductDetailsViewState extends State<ProductDetailsView> {
                                 image: imageProvider,
                                 fit: BoxFit.contain,
                                 colorFilter: ColorFilter.mode(
-                                    Colors.grey.shade50.withValues(alpha: 0.25),
+                                    Colors.grey.shade50.withOpacity(0.25),
                                     BlendMode.softLight),
                               ),
                             ),

@@ -27,14 +27,14 @@ class OtherItemCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Theme.of(context).shadowColor.withValues(alpha: 0.1),
+                color: Theme.of(context).shadowColor.withOpacity(0.1),
                 spreadRadius: 1,
                 blurRadius: 8,
                 offset: const Offset(0, 1),
               ),
             ],
             border: Border.all(
-              color: Theme.of(context).shadowColor.withValues(alpha: 0.1),
+              color: Theme.of(context).shadowColor.withOpacity(0.1),
             ),
           ),
           child: Padding(
