@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:http/http.dart' as http;
 
 import 'package:eshop/core/error/exceptions.dart';
@@ -13,23 +11,40 @@ abstract class ProductRemoteDataSource {
 
 class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
   final http.Client client;
+
   ProductRemoteDataSourceImpl({required this.client});
 
   @override
-  Future<ProductResponseModel> getProducts(params) => _getProductFromUrl(
-      '$baseUrl/products?keyword=${params.keyword}&pageSize=${params.pageSize}&page=${params.limit}&categories=${jsonEncode(params.categories.map((e) => e.id).toList())}');
+  Future<ProductResponseModel> getProducts(FilterProductParams params) async {
+    final size = (params.pageSize ?? 10) > 0 ? params.pageSize! : 10;
+    final offset = params.limit ?? 0;
+    final page = (offset ~/ size) + 1;
 
-  Future<ProductResponseModel> _getProductFromUrl(String url) async {
-    final response = await client.get(
-      Uri.parse(url),
-      headers: {
-        'Content-Type': 'application/json',
-      },
+    final query = <String, String>{
+      'page': page.toString(),
+      'page_size': size.toString(),
+    };
+
+    final keyword = params.keyword?.trim() ?? '';
+    if (keyword.isNotEmpty) query['keyword'] = keyword;
+
+    if (params.categories.isNotEmpty) {
+      query['category_id'] = params.categories.first.id;
+    }
+
+    final uri = Uri.parse(odooBaseUrl).replace(
+      path: '/api/v1/products',
+      queryParameters: query,
     );
+
+    final response = await client.get(uri, headers: const {
+      'Accept': 'application/json',
+    });
+
     if (response.statusCode == 200) {
       return productResponseModelFromJson(response.body);
-    } else {
-      throw ServerException();
     }
+
+    throw ServerException();
   }
 }

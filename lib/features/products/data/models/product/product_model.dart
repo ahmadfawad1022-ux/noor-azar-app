@@ -14,44 +14,85 @@ class ProductModel extends Product {
     required super.updatedAt,
   });
 
-  factory ProductModel.fromJson(Map<String, dynamic> json) => ProductModel(
-        id: json["_id"],
-        name: json["name"],
-        description: json["description"],
-        priceTags: List<PriceTagModel>.from(
-            json["priceTags"].map((x) => PriceTagModel.fromJson(x))),
-        categories: List<CategoryModel>.from(
-            json["categories"].map((x) => CategoryModel.fromJson(x))),
-        images: List<String>.from(json["images"].map((x) => x)),
-        createdAt: DateTime.parse(json["createdAt"]),
-        updatedAt: DateTime.parse(json["updatedAt"]),
-      );
+  factory ProductModel.fromJson(Map<String, dynamic> json) {
+    final id = (json['id'] ?? json['_id'] ?? '').toString();
+    final rawPrice = json['price'];
+    final price = rawPrice is num
+        ? rawPrice
+        : num.tryParse(rawPrice?.toString() ?? '') ?? 0;
+
+    final rawTags = json['priceTags'];
+    final tags = rawTags is List
+        ? rawTags.whereType<Map>().map((item) =>
+            PriceTagModel.fromJson(Map<String, dynamic>.from(item))).toList()
+        : [
+            PriceTagModel(
+              id: id,
+              name: (json['currency'] ?? '').toString(),
+              price: price,
+            )
+          ];
+
+    final rawCategory = json['category'];
+    final rawCategories = json['categories'];
+    final List<CategoryModel> categories;
+
+    if (rawCategories is List) {
+      categories = rawCategories.whereType<Map>().map((item) =>
+          CategoryModel.fromJson(Map<String, dynamic>.from(item))).toList();
+    } else if (rawCategory is Map) {
+      categories = [
+        CategoryModel(
+          id: (rawCategory['id'] ?? '').toString(),
+          name: (rawCategory['name'] ?? '').toString(),
+          image: '',
+        )
+      ];
+    } else {
+      categories = [];
+    }
+
+    final image = (json['image_url'] ?? '').toString();
+    final rawImages = json['images'];
+    final images = rawImages is List
+        ? rawImages.map((item) => item.toString()).toList()
+        : image.isNotEmpty ? [image] : <String>[];
+
+    return ProductModel(
+      id: id,
+      name: (json['name'] ?? '').toString(),
+      description: (json['description'] ?? '').toString(),
+      priceTags: tags,
+      categories: categories,
+      images: images,
+      createdAt: _date(json['created_at'] ?? json['createdAt']),
+      updatedAt: _date(json['updated_at'] ?? json['updatedAt']),
+    );
+  }
+
+  static DateTime _date(dynamic value) =>
+      DateTime.tryParse(value?.toString() ?? '') ??
+      DateTime.fromMillisecondsSinceEpoch(0);
 
   Map<String, dynamic> toJson() => {
-        "_id": id,
-        "name": name,
-        "description": description,
-        "priceTags": List<dynamic>.from(
-            (priceTags as List<PriceTagModel>).map((x) => x.toJson())),
-        "categories": List<dynamic>.from(
-            (categories as List<CategoryModel>).map((x) => x.toJson())),
-        "images": List<dynamic>.from(images.map((x) => x)),
-        "createdAt": createdAt.toIso8601String(),
-        "updatedAt": updatedAt.toIso8601String(),
-      };
+    '_id': id,
+    'name': name,
+    'description': description,
+    'priceTags': priceTags.map((x) => (x as PriceTagModel).toJson()).toList(),
+    'categories': categories.map((x) => (x as CategoryModel).toJson()).toList(),
+    'images': images,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
   factory ProductModel.fromEntity(Product entity) => ProductModel(
-        id: entity.id,
-        name: entity.name,
-        description: entity.description,
-        priceTags: entity.priceTags
-            .map((priceTag) => PriceTagModel.fromEntity(priceTag))
-            .toList(),
-        categories: entity.categories
-            .map((category) => CategoryModel.fromEntity(category))
-            .toList(),
-        images: entity.images,
-        createdAt: entity.createdAt,
-        updatedAt: entity.updatedAt,
-      );
+    id: entity.id,
+    name: entity.name,
+    description: entity.description,
+    priceTags: entity.priceTags.map(PriceTagModel.fromEntity).toList(),
+    categories: entity.categories.map(CategoryModel.fromEntity).toList(),
+    images: entity.images,
+    createdAt: entity.createdAt,
+    updatedAt: entity.updatedAt,
+  );
 }

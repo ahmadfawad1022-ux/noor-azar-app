@@ -58,46 +58,49 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
 
   void _onLoadMoreProducts(
       GetMoreProducts event, Emitter<ProductState> emit) async {
-    var state = this.state;
-    var limit = state.metaData.limit;
-    var total = state.metaData.total;
-    var loadedProductsLength = state.products.length;
-    // check state and loaded products amount[loadedProductsLength] compare with
-    // number of results total[total] results available in server
-    if (state is ProductLoaded && (loadedProductsLength < total)) {
-      try {
-        emit(ProductLoading(
-          products: state.products,
-          metaData: state.metaData,
-          params: state.params,
-        ));
-        final result =
-            await _getProductUseCase(FilterProductParams(limit: limit + 10));
-        result.fold(
-          (failure) => emit(ProductError(
-            products: state.products,
-            metaData: state.metaData,
-            failure: failure,
-            params: state.params,
-          )),
-          (productResponse) {
-            List<Product> products = state.products;
-            products.addAll(productResponse.products);
-            emit(ProductLoaded(
-              metaData: state.metaData,
-              products: products,
-              params: state.params,
-            ));
-          },
-        );
-      } catch (e) {
-        emit(ProductError(
-          products: state.products,
-          metaData: state.metaData,
-          failure: ExceptionFailure(),
-          params: state.params,
-        ));
-      }
+    final current = state;
+
+    if (current is! ProductLoaded ||
+        current.products.length >= current.metaData.total) {
+      return;
+    }
+
+    try {
+      emit(ProductLoading(
+        products: current.products,
+        metaData: current.metaData,
+        params: current.params,
+      ));
+
+      final nextOffset =
+          current.metaData.limit + current.metaData.pageSize;
+
+      final nextParams = current.params.copyWith(skip: nextOffset);
+      final result = await _getProductUseCase(nextParams);
+
+      result.fold(
+        (failure) => emit(ProductError(
+          products: current.products,
+          metaData: current.metaData,
+          failure: failure,
+          params: current.params,
+        )),
+        (response) {
+          final products = [...current.products, ...response.products];
+          emit(ProductLoaded(
+            metaData: response.paginationMetaData,
+            products: products,
+            params: current.params,
+          ));
+        },
+      );
+    } catch (e) {
+      emit(ProductError(
+        products: current.products,
+        metaData: current.metaData,
+        failure: ExceptionFailure(),
+        params: current.params,
+      ));
     }
   }
 }
