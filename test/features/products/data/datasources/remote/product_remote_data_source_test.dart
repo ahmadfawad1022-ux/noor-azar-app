@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:eshop/core/constant/strings.dart';
 import 'package:eshop/core/error/exceptions.dart';
 import 'package:eshop/features/products/data/data_sources/remote/product_remote_data_source.dart';
@@ -22,42 +21,45 @@ void main() {
   });
 
   group('getProducts', () {
-    test('should perform a GET request to the correct URL', () async {
-      /// Arrange
+    final expectedUrl = Uri.parse(odooBaseUrl).replace(
+      path: '/api/v1/products',
+      queryParameters: {
+        'page': '1',
+        'page_size': '10',
+      },
+    );
+
+    test('should perform a GET request to the correct Odoo URL', () async {
       const fakeParams = FilterProductParams();
-      final expectedUrl =
-          '$baseUrl/products?keyword=${fakeParams.keyword}&pageSize=${fakeParams.pageSize}&page=${fakeParams.limit}&categories=${jsonEncode(fakeParams.categories.map((e) => e.id).toList())}';
       final fakeResponse = fixture('product/product_remote_response.json');
+
       when(() => mockHttpClient.get(
-            Uri.parse(expectedUrl),
-            headers: {
-              'Content-Type': 'application/json',
-            },
+            expectedUrl,
+            headers: any(named: 'headers'),
           )).thenAnswer((_) async => http.Response(fakeResponse, 200));
 
-      /// Act
       final result = await dataSource.getProducts(fakeParams);
 
-      /// Assert
-      verify(() => mockHttpClient.get(Uri.parse(expectedUrl),
-          headers: any(named: 'headers')));
+      verify(() => mockHttpClient.get(
+            expectedUrl,
+            headers: any(named: 'headers'),
+          )).called(1);
+
       expect(result, isA<ProductResponseModel>());
     });
 
     test('should throw a ServerException on non-200 status code', () async {
-      /// Arrange
       const fakeParams = FilterProductParams();
-      final expectedUrl =
-          '$baseUrl/products?keyword=${fakeParams.keyword}&pageSize=${fakeParams.pageSize}&page=${fakeParams.limit}&categories=${jsonEncode(fakeParams.categories.map((e) => e.id).toList())}';
-      when(() => mockHttpClient.get(Uri.parse(expectedUrl),
-              headers: any(named: 'headers')))
-          .thenAnswer((_) async => http.Response('Error message', 404));
 
-      /// Act
-      final result = dataSource.getProducts(fakeParams);
+      when(() => mockHttpClient.get(
+            expectedUrl,
+            headers: any(named: 'headers'),
+          )).thenAnswer((_) async => http.Response('Error message', 404));
 
-      /// Assert
-      expect(result, throwsA(isA<ServerException>()));
+      await expectLater(
+        dataSource.getProducts(fakeParams),
+        throwsA(isA<ServerException>()),
+      );
     });
   });
 }
