@@ -1,27 +1,35 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-
 import 'package:eshop/features/home/presentation/views/main_view.dart';
-
-const _url = 'https://hub.noorazar.af';
-const _db = String.fromEnvironment('ODOO_DB');
-
-// Session cookie for later API calls. Kept in memory only.
-String? odooSession;
+import 'odoo_auth_service.dart';
 
 class LoginGate extends StatefulWidget {
   const LoginGate({super.key});
+
   @override
   State<LoginGate> createState() => _LoginGateState();
 }
 
 class _LoginGateState extends State<LoginGate> {
+  final _auth = OdooAuthService();
   final _email = TextEditingController();
   final _password = TextEditingController();
   String? _error;
-  bool _busy = false;
+  bool _busy = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _restore();
+  }
+
+  Future<void> _restore() async {
+    try {
+      await _auth.restoreSession();
+    } catch (_) {
+      // Invalid or expired sessions return the user to sign in.
+    }
+    if (mounted) setState(() => _busy = false);
+  }
 
   Future<void> _login() async {
     if (_busy) return;
@@ -29,70 +37,93 @@ class _LoginGateState extends State<LoginGate> {
       _busy = true;
       _error = null;
     });
-    String? error;
     try {
-      final res = await http
-          .post(Uri.parse('$_url/web/session/authenticate'),
-              headers: {'Content-Type': 'application/json'},
-              body: jsonEncode({
-                'jsonrpc': '2.0',
-                'method': 'call',
-                'params': {
-                  'db': _db,
-                  'login': _email.text.trim(),
-                  'password': _password.text,
-                },
-              }))
-          .timeout(const Duration(seconds: 20));
-      final uid = jsonDecode(res.body)['result']?['uid'];
-      final cookie = RegExp(r'session_id=([^;]+)')
-          .firstMatch(res.headers['set-cookie'] ?? '')
-          ?.group(1);
-      if (uid is int && cookie != null) {
-        odooSession = cookie;
-        _password.clear();
-      } else {
-        error = 'Sign in failed. Check your email and password.';
-      }
+      await _auth.signIn(login: _email.text, password: _password.text);
+      _password.clear();
+    } on OdooAuthException catch (error) {
+      _error = error.message;
     } catch (_) {
-      error = 'Could not reach the server. Check your connection.';
+      _error = 'Could not reach Noor Azar Hub. Check your connection.';
     }
-    if (mounted) {
-      setState(() {
-        _busy = false;
-        _error = error;
-      });
-    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (odooSession != null) return const MainView();
+    if (_busy) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (_auth.isAuthenticated) return const MainView();
     return Scaffold(
+      backgroundColor: const Color(0xFFFAF7F2),
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(24), children: [
-          const SizedBox(height: 60),
-          Text('Noor Azar International Gateway',
-              style: Theme.of(context).textTheme.headlineSmall),
-          TextField(
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            autocorrect: false,
-            decoration: const InputDecoration(labelText: 'Email'),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.all(24),
+              children: [
+                const SizedBox(height: 48),
+                const Icon(Icons.storefront_rounded,
+                    size: 56, color: Color(0xFF641D32)),
+                const SizedBox(height: 20),
+                Text('Noor Azar International Gateway',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          color: const Color(0xFF641D32),
+                          fontWeight: FontWeight.w700,
+                        )),
+                const SizedBox(height: 8),
+                const Text('Sign in with your Noor Azar account',
+                    textAlign: TextAlign.center),
+                const SizedBox(height: 32),
+                TextField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  autocorrect: false,
+                  decoration: const InputDecoration(labelText: 'Email or username'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _password,
+                  obscureText: true,
+                  onSubmitted: (_) => _login(),
+                  decoration: const InputDecoration(labelText: 'Password'),
+                ),
+                const SizedBox(height: 16),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(_error!,
+                        style: const TextStyle(color: Colors.red)),
+                  ),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF641D32),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                  ),
+                  onPressed: _busy ? null : _login,
+                  child: Text(_busy ? 'Signing in…' : 'Sign in'),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'New accounts must verify their email. Seller and institutional applications also require Registry Manager approval.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xFF625B60), fontSize: 12),
+                ),
+              ],
+            ),
           ),
-          TextField(
-            controller: _password,
-            obscureText: true,
-            onSubmitted: (_) => _login(),
-            decoration: const InputDecoration(labelText: 'Password'),
-          ),
-          const SizedBox(height: 20),
-          if (_error != null) Text(_error!),
-          FilledButton(
-            onPressed: _busy ? null : _login,
-            child: Text(_busy ? 'Signing in…' : 'Sign in'),
-          ),
-        ]),
+        ),
       ),
     );
   }
