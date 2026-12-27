@@ -69,7 +69,7 @@ class MyApp extends StatelessWidget {
         child: Sizer(builder: (context, orientation, deviceType) {
           return MaterialApp(
             debugShowCheckedModeBanner: false,
-            initialRoute: AppRouter.home,
+            initialRoute: AppRouter.onboarding,
             onGenerateRoute: AppRouter.onGenerateRoute,
             title: appTitle,
             theme: AppTheme.lightTheme,
