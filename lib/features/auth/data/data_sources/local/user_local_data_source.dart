@@ -46,7 +46,7 @@ class UserLocalDataSourceImpl implements UserLocalDataSource {
   @override
   Future<UserModel> getUser() async {
     if (sharedPreferences.getBool('first_run') ?? true) {
-      await secureStorage.deleteAll();
+      await secureStorage.delete(key: cachedToken);
       sharedPreferences.setBool('first_run', false);
     }
     final jsonString = sharedPreferences.getString(cachedUser);
@@ -73,7 +73,7 @@ class UserLocalDataSourceImpl implements UserLocalDataSource {
 
   @override
   Future<void> clearCache() async {
-    await secureStorage.deleteAll();
+    await secureStorage.delete(key: cachedToken);
     await sharedPreferences.remove(cachedCart);
     await sharedPreferences.remove(cachedUser);
   }
