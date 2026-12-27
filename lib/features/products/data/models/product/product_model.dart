@@ -134,9 +134,7 @@ class ProductModel extends Product {
       sectorCode: (sector['code'] ?? '').toString(),
 
       categoryId: (category['id'] ?? '').toString(),
-      categoryName: (category['name'] ??
-              (categories.isNotEmpty ? categories.first.name : ''))
-          .toString(),
+      categoryName: (category['name'] ?? '').toString(),
 
       manufacturingCountryId: (country['id'] ?? '').toString(),
       manufacturingCountry: (country['name'] ?? '').toString(),
