@@ -21,6 +21,13 @@ class _OdooRegistrationViewState extends State<OdooRegistrationView> {
   final _province = TextEditingController();
   final _district = TextEditingController();
   final _message = TextEditingController();
+  final _fatherName = TextEditingController();
+  final _nid = TextEditingController();
+  final _representativeTitle = TextEditingController();
+  final _businessLicense = TextEditingController();
+  final _institutionalRegistration = TextEditingController();
+  final _currentLocation = TextEditingController();
+  final _website = TextEditingController();
   String _role = 'buyer';
   bool _busy = false;
   String? _result;
@@ -49,6 +56,13 @@ class _OdooRegistrationViewState extends State<OdooRegistrationView> {
         'province': _province.text.trim(),
         'district': _district.text.trim(),
         'message': _message.text.trim(),
+        'father_name': _fatherName.text.trim(),
+        'nid_number': _nid.text.trim(),
+        'representative_title': _representativeTitle.text.trim(),
+        'business_license_number': _businessLicense.text.trim(),
+        'institutional_registration_number': _institutionalRegistration.text.trim(),
+        'current_location': _currentLocation.text.trim(),
+        'website': _website.text.trim(),
       });
       final message = result['message'];
       setState(() {
@@ -70,7 +84,9 @@ class _OdooRegistrationViewState extends State<OdooRegistrationView> {
   void dispose() {
     for (final controller in [
       _name, _organization, _email, _login, _password, _confirm,
-      _phone, _province, _district, _message,
+      _phone, _province, _district, _message, _fatherName, _nid,
+      _representativeTitle, _businessLicense, _institutionalRegistration,
+      _currentLocation, _website,
     ]) {
       controller.dispose();
     }
@@ -133,6 +149,22 @@ class _OdooRegistrationViewState extends State<OdooRegistrationView> {
               _field(_login, 'Username (optional)'),
               const SizedBox(height: 12),
               _field(_phone, 'Phone number', type: TextInputType.phone),
+              const SizedBox(height: 12),
+              _field(_fatherName, 'Father name', required: false),
+              const SizedBox(height: 12),
+              _field(_nid, 'National ID number', required: false),
+              if (_needsOrganization) ...[
+                const SizedBox(height: 12),
+                _field(_representativeTitle, 'Representative title', required: false),
+                const SizedBox(height: 12),
+                _field(_businessLicense, 'Business license number', required: false),
+                const SizedBox(height: 12),
+                _field(_institutionalRegistration, 'Institutional registration number', required: false),
+              ],
+              const SizedBox(height: 12),
+              _field(_currentLocation, 'Current location', required: false),
+              const SizedBox(height: 12),
+              _field(_website, 'Website (optional)', required: false),
               const SizedBox(height: 12),
               _field(_province, 'Province'),
               const SizedBox(height: 12),
