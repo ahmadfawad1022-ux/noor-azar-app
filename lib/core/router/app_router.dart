@@ -5,8 +5,6 @@ import 'package:eshop/features/account/presentation/views/other/notification/not
 import 'package:eshop/features/account/presentation/views/other/profile/profile_screen.dart';
 import 'package:eshop/features/account/presentation/views/other/settings/settings_view.dart';
 import 'package:eshop/features/auth/domain/entities/user.dart';
-import 'package:eshop/features/auth/presentation/views/authentication/signin_view.dart';
-import 'package:eshop/features/auth/presentation/views/authentication/signup_view.dart';
 import 'package:eshop/features/cart/domain/entities/cart/cart_item.dart';
 import 'package:eshop/features/delivery_info/presentation/views/delivery_info.dart';
 import 'package:eshop/features/hub/login_gate.dart';
