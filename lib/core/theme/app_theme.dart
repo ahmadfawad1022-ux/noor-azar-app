@@ -19,9 +19,14 @@ class AppTheme {
     ),
     appBarTheme: const AppBarTheme(
       backgroundColor: kBackgroundColor,
-      foregroundColor: kLightTextColor,
+      foregroundColor: kLightPrimaryColor,
       elevation: 0,
       centerTitle: false,
+      titleTextStyle: TextStyle(
+        color: kLightPrimaryColor,
+        fontSize: 19,
+        fontWeight: FontWeight.w800,
+      ),
     ),
     textTheme: ThemeData.light().textTheme.apply(
       bodyColor: kLightTextColor,
@@ -49,6 +54,19 @@ class AppTheme {
           width: 1.5,
         ),
       ),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: Colors.white,
+      indicatorColor: kLightPrimaryColor.withOpacity(.12),
+      labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+        color: states.contains(WidgetState.selected)
+            ? kLightPrimaryColor
+            : const Color(0xFF777078),
+        fontSize: 11,
+        fontWeight: states.contains(WidgetState.selected)
+            ? FontWeight.w700
+            : FontWeight.w500,
+      )),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
