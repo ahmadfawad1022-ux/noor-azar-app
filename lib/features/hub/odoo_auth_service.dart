@@ -61,7 +61,10 @@ class OdooAuthService {
     }
     if (decoded['error'] != null) {
       final error = decoded['error'];
-      final message = error is Map ? error['data']?['message'] ?? error['message'] : null;
+      final data = error is Map ? error['data'] : null;
+      final message = data is Map
+          ? data['message']
+          : (error is Map ? error['message'] : null);
       throw OdooAuthException(
         message is String && message.isNotEmpty
             ? message
