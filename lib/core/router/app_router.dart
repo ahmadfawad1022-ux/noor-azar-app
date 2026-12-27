@@ -10,6 +10,7 @@ import 'package:eshop/features/auth/presentation/views/authentication/signup_vie
 import 'package:eshop/features/cart/domain/entities/cart/cart_item.dart';
 import 'package:eshop/features/delivery_info/presentation/views/delivery_info.dart';
 import 'package:eshop/features/hub/login_gate.dart';
+import 'package:eshop/features/hub/odoo_registration_view.dart';
 import 'package:eshop/features/orders/presentation/views/order_checkout_view.dart';
 import 'package:eshop/features/orders/presentation/views/order_view.dart';
 import 'package:eshop/features/products/domain/entities/product/product.dart';
@@ -40,9 +41,9 @@ class AppRouter {
       case home:
         return MaterialPageRoute(builder: (_) => const LoginGate());
       case signIn:
-        return MaterialPageRoute(builder: (_) => const SignInView());
+        return MaterialPageRoute(builder: (_) => const LoginGate());
       case signUp:
-        return MaterialPageRoute(builder: (_) => const SignUpScreen());
+        return MaterialPageRoute(builder: (_) => const OdooRegistrationView());
       case productDetails:
         Product product = routeSettings.arguments as Product;
         return MaterialPageRoute(
