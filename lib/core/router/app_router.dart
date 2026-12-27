@@ -8,6 +8,7 @@ import 'package:eshop/features/auth/domain/entities/user.dart';
 import 'package:eshop/features/cart/domain/entities/cart/cart_item.dart';
 import 'package:eshop/features/delivery_info/presentation/views/delivery_info.dart';
 import 'package:eshop/features/hub/login_gate.dart';
+import 'package:eshop/features/hub/onboarding_view.dart';
 import 'package:eshop/features/hub/odoo_registration_view.dart';
 import 'package:eshop/features/orders/presentation/views/order_checkout_view.dart';
 import 'package:eshop/features/orders/presentation/views/order_view.dart';
@@ -19,6 +20,8 @@ import '../error/exceptions.dart';
 class AppRouter {
   //main menu
   static const String home = '/';
+  //first launch
+  static const String onboarding = '/onboarding';
   //authentication
   static const String signIn = '/sign-in';
   static const String signUp = '/sign-up';
@@ -38,6 +41,8 @@ class AppRouter {
     switch (routeSettings.name) {
       case home:
         return MaterialPageRoute(builder: (_) => const LoginGate());
+      case onboarding:
+        return MaterialPageRoute(builder: (_) => const OnboardingView());
       case signIn:
         return MaterialPageRoute(builder: (_) => const LoginGate());
       case signUp:
