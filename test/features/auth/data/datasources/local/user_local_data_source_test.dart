@@ -123,8 +123,8 @@ void main() {
   group('clearCache', () {
     test('should clear the cache', () async {
       /// Arrange
-      when(() => mockSecureStorage.deleteAll())
-          .thenAnswer((_) => Future<void>.value());
+      when(() => mockSecureStorage.delete(key: cachedToken))
+          .thenAnswer((_) async {});
       when(() => mockSharedPreferences.remove(cachedUser))
           .thenAnswer((_) => Future<bool>.value(true));
       when(() => mockSharedPreferences.remove(cachedCart))
