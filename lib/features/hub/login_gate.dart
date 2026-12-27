@@ -72,7 +72,7 @@ class _LoginGateState extends State<LoginGate> {
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(24), children: [
           const SizedBox(height: 60),
-          Text('Noor Azar Business Hub',
+          Text('Noor Azar International Gateway',
               style: Theme.of(context).textTheme.headlineSmall),
           TextField(
             controller: _email,

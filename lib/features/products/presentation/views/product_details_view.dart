@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:eshop/core/constant/app_sizes.dart';
+import 'package:eshop/core/constant/colors.dart';
 import 'package:eshop/core/router/app_router.dart';
 import 'package:eshop/core/widgets/input_form_button.dart';
 import 'package:eshop/features/cart/domain/entities/cart/cart_item.dart';
@@ -115,9 +116,12 @@ class _ProductDetailsViewState extends State<ProductDetailsView> {
     final product = widget.product;
 
     return Scaffold(
+      backgroundColor: kLightBackgroundColor,
       appBar: AppBar(
-        foregroundColor: Colors.black,
-        backgroundColor: Colors.white,
+        title: const Text('Product details'),
+        foregroundColor: kLightTextColor,
+        backgroundColor: kLightBackgroundColor,
+        elevation: 0,
       ),
       body: ListView(
         children: [
@@ -180,7 +184,7 @@ class _ProductDetailsViewState extends State<ProductDetailsView> {
                         count: product.images.length,
                         effect: ScrollingDotsEffect(
                           dotColor: Colors.grey.shade300,
-                          activeDotColor: Colors.grey,
+                          activeDotColor: kLightPrimaryColor,
                           dotHeight: 6,
                           dotWidth: 6,
                           spacing: 6,
@@ -208,7 +212,7 @@ class _ProductDetailsViewState extends State<ProductDetailsView> {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: _canPurchase ? Colors.green.shade800 : Colors.orange.shade800,
+                color: _canPurchase ? kLightPrimaryColor : const Color(0xFF9A6B28),
               ),
             ),
           ),
@@ -298,7 +302,7 @@ class _ProductDetailsViewState extends State<ProductDetailsView> {
         ],
       ),
       bottomNavigationBar: Container(
-        color: Theme.of(context).colorScheme.secondary,
+        color: kLightPrimaryColor,
         height: 80 + MediaQuery.of(context).padding.bottom,
         padding: EdgeInsets.only(
           bottom: MediaQuery.of(context).padding.bottom + 10,

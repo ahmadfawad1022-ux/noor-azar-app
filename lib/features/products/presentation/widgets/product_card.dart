@@ -1,7 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:shimmer/shimmer.dart';
-
+import 'package:eshop/core/constant/colors.dart';
 import 'package:eshop/core/router/app_router.dart';
 import 'package:eshop/features/products/domain/entities/product/product.dart';
 
@@ -19,128 +18,230 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return product == null
-        ? Shimmer.fromColors(
-            baseColor: Colors.grey.shade100,
-            highlightColor: Colors.white,
-            child: buildBody(context),
-          )
-        : buildBody(context);
-  }
-
-  Widget buildBody(BuildContext context) {
-    final currentProduct = product;
+    final current = product;
 
     return GestureDetector(
-      onTap: () {
-        if (currentProduct != null) {
-          Navigator.of(context).pushNamed(
-            AppRouter.productDetails,
-            arguments: currentProduct,
-          );
-        }
-      },
+      onTap: current == null
+          ? null
+          : () => Navigator.of(context).pushNamed(
+                AppRouter.productDetails,
+                arguments: current,
+              ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFECE5DF)),
+          boxShadow: [
+            BoxShadow(
+              color: kLightPrimaryColor.withOpacity(.055),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: current == null
+            ? _placeholder()
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 6,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Container(
+                          color: const Color(0xFFFAF8F5),
+                          padding: const EdgeInsets.all(12),
+                          child: current.images.isNotEmpty
+                              ? Hero(
+                                  tag: current.id,
+                                  child: CachedNetworkImage(
+                                    imageUrl: current.images.first,
+                                    fit: BoxFit.contain,
+                                    placeholder: (_, __) => const Center(
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: kLightPrimaryColor,
+                                      ),
+                                    ),
+                                    errorWidget: (_, __, ___) => const Icon(
+                                      Icons.image_not_supported_outlined,
+                                      size: 38,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.image_not_supported_outlined,
+                                  size: 38,
+                                  color: Colors.grey,
+                                ),
+                        ),
+                        Positioned(
+                          top: 9,
+                          left: 9,
+                          child: _badge(
+                            current.hasPurchasablePrice &&
+                                    current.forRetail
+                                ? 'RETAIL'
+                                : 'B2B',
+                            current.hasPurchasablePrice && current.forRetail
+                                ? const Color(0xFF386B50)
+                                : kLightPrimaryColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    flex: 4,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(11, 9, 11, 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            current.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: kLightTextColor,
+                              fontSize: 13,
+                              height: 1.25,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const Spacer(),
+                          if (current.sectorName.isNotEmpty ||
+                              current.categoryName.isNotEmpty)
+                            Text(
+                              current.categoryName.isNotEmpty
+                                  ? current.categoryName
+                                  : current.sectorName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          const SizedBox(height: 5),
+                          Text(
+                            _priceLabel(current),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: current.hasPurchasablePrice
+                                  ? kLightPrimaryColor
+                                  : const Color(0xFF9A6B28),
+                            ),
+                          ),
+                          const SizedBox(height: 7),
+                          Wrap(
+                            spacing: 4,
+                            runSpacing: 3,
+                            children: [
+                              if (current.forWholesale)
+                                _miniTag('Wholesale'),
+                              if (current.forExport)
+                                _miniTag('Export'),
+                              if (current.forRetail)
+                                _miniTag('Retail'),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  String _priceLabel(Product value) {
+    if (!value.hasPurchasablePrice) return 'Price on Request';
+
+    final tag = value.priceTags.firstWhere((item) => item.price > 0);
+    final currency = value.currency.isNotEmpty
+        ? value.currency
+        : (tag.name.isNotEmpty ? tag.name : '');
+
+    return '$currency ${tag.price}'.trim();
+  }
+
+  Widget _badge(String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 9,
+          fontWeight: FontWeight.w800,
+          letterSpacing: .5,
+        ),
+      ),
+    );
+  }
+
+  Widget _miniTag(String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF5EEE8),
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: kLightPrimaryColor,
+          fontSize: 8,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  Widget _placeholder() {
+    return Padding(
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: Container(
+              width: double.infinity,
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Theme.of(context).shadowColor.withOpacity(0.1),
-                    spreadRadius: 1,
-                    blurRadius: 8,
-                    offset: const Offset(0, 1),
-                  ),
-                ],
-                border: Border.all(
-                  color: Theme.of(context).shadowColor.withOpacity(0.15),
-                ),
+                color: Colors.grey.shade200,
+                borderRadius: BorderRadius.circular(10),
               ),
-              child: currentProduct == null
-                  ? Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Container(color: Colors.grey.shade300),
-                    )
-                  : Hero(
-                      tag: currentProduct.id,
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: currentProduct.images.isNotEmpty
-                            ? CachedNetworkImage(
-                                imageUrl: currentProduct.images.first,
-                                fit: BoxFit.contain,
-                                placeholder: (context, url) =>
-                                    const Center(
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                ),
-                                errorWidget: (context, url, error) =>
-                                    const Center(
-                                  child: Icon(
-                                    Icons.image_not_supported_outlined,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                              )
-                            : const Center(
-                                child: Icon(
-                                  Icons.image_not_supported_outlined,
-                                  size: 40,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                      ),
-                    ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-            child: SizedBox(
-              height: 36,
-              child: currentProduct == null
-                  ? Container(
-                      width: 120,
-                      decoration: BoxDecoration(
-                        color: Colors.grey,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    )
-                  : Text(
-                      currentProduct.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
+          const SizedBox(height: 10),
+          Container(
+            height: 12,
+            width: 110,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(5),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-            child: SizedBox(
-              height: 22,
-              child: currentProduct == null
-                  ? Container(
-                      width: 100,
-                      decoration: BoxDecoration(
-                        color: Colors.grey,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    )
-                  : Text(
-                      currentProduct.hasPurchasablePrice
-                          ? '${currentProduct.currency.isNotEmpty ? currentProduct.currency : (currentProduct.priceTags.first.name.isNotEmpty ? currentProduct.priceTags.first.name : 'Price') } ${currentProduct.priceTags.first.price}'
-                          : 'Price on Request',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+          const SizedBox(height: 8),
+          Container(
+            height: 11,
+            width: 75,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(5),
             ),
           ),
         ],

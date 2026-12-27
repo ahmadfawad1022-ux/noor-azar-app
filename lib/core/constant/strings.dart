@@ -1,5 +1,5 @@
 // App
-const String appTitle = 'EShop';
+const String appTitle = 'Noor Azar International Gateway';
 
 // Networking and APIs
 // Keep the existing API for authentication and other legacy services.

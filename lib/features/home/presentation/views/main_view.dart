@@ -1,157 +1,82 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_snake_navigationbar/flutter_snake_navigationbar.dart';
-import 'package:sizer/sizer.dart';
 
 import 'package:eshop/features/account/presentation/views/other/other_view.dart';
 import 'package:eshop/features/cart/presentation/views/cart_view.dart';
 import 'package:eshop/features/categories/presentation/views/category_view.dart';
 import 'package:eshop/features/home/presentation/bloc/navbar_cubit.dart';
 import 'package:eshop/features/home/presentation/views/home_view.dart';
-import 'package:eshop/features/hub/hub_view.dart';
+import 'package:eshop/features/hub/messages_view.dart';
+import 'package:eshop/core/constant/colors.dart';
 
-class MainView extends StatefulWidget {
+class MainView extends StatelessWidget {
   const MainView({super.key});
 
-  @override
-  State<MainView> createState() => _MainViewState();
-}
+  static const destinations = <NavigationDestination>[
+    NavigationDestination(
+      icon: Icon(Icons.home_outlined),
+      selectedIcon: Icon(Icons.home_rounded),
+      label: 'Home',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.grid_view_outlined),
+      selectedIcon: Icon(Icons.grid_view_rounded),
+      label: 'Categories',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.shopping_bag_outlined),
+      selectedIcon: Icon(Icons.shopping_bag_rounded),
+      label: 'Cart',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.forum_outlined),
+      selectedIcon: Icon(Icons.forum_rounded),
+      label: 'Messages',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.person_outline_rounded),
+      selectedIcon: Icon(Icons.person_rounded),
+      label: 'Account',
+    ),
+  ];
 
-class _MainViewState extends State<MainView> {
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Stack(
-        children: [
-          BlocBuilder<NavbarCubit, int>(
-            builder: (context, state) {
-              return AnimatedContainer(
-                duration: const Duration(seconds: 1),
-                child: PageView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  controller: context.read<NavbarCubit>().controller,
-                  children: const <Widget>[
-                    HomeView(),
-                    CategoryView(),
-                    CartView(),
-                    HubView(),
-                    OtherView(),
-                  ],
-                ),
+    final navbar = context.read<NavbarCubit>();
+
+    return BlocBuilder<NavbarCubit, int>(
+      builder: (context, state) {
+        final selectedIndex = state.clamp(0, 4).toInt();
+
+        return Scaffold(
+          body: PageView(
+            physics: const NeverScrollableScrollPhysics(),
+            controller: navbar.controller,
+            children: const <Widget>[
+              HomeView(),
+              CategoryView(),
+              CartView(),
+              MessagesView(),
+              OtherView(),
+            ],
+          ),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: selectedIndex,
+            onDestinationSelected: (index) {
+              navbar.controller.animateToPage(
+                index,
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeInOut,
               );
+              navbar.update(index);
             },
+            backgroundColor: Colors.white,
+            indicatorColor: kLightPrimaryColor.withOpacity(0.12),
+            elevation: 8,
+            destinations: destinations,
           ),
-          Positioned(
-            bottom: 10,
-            left: 18,
-            right: 18,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 0, right: 0),
-              child: BlocBuilder<NavbarCubit, int>(
-                builder: (context, state) {
-                  return SnakeNavigationBar.color(
-                    behaviour: SnakeBarBehaviour.floating,
-                    snakeShape: SnakeShape.indicator,
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(48)),
-                    ),
-                    backgroundColor: Colors.black87,
-                    snakeViewColor: Colors.black87,
-                    height: 8.h,
-                    elevation: 4,
-                    selectedItemColor: SnakeShape.circle == SnakeShape.indicator
-                        ? Colors.black87
-                        : null,
-                    unselectedItemColor: Colors.white,
-                    selectedLabelStyle: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w500,
-                      fontStyle: FontStyle.italic,
-                      fontSize: 12,
-                    ),
-                    showUnselectedLabels: false,
-                    showSelectedLabels: true,
-                    currentIndex: state,
-                    onTap: (index) => setState(() {
-                      context.read<NavbarCubit>().controller.animateToPage(
-                          index,
-                          duration: const Duration(milliseconds: 400),
-                          curve: Curves.linear);
-                      context.read<NavbarCubit>().update(index);
-                    }),
-                    items: [
-                      BottomNavigationBarItem(
-                        icon: ImageIcon(
-                          AssetImage("assets/navbar_icons/home.png"),
-                          color: Colors.white,
-                          size: 20.sp,
-                        ),
-                        activeIcon: Padding(
-                          padding: EdgeInsets.all(0.5.h),
-                          child: CircleAvatar(
-                            backgroundColor: Colors.deepOrange,
-                            maxRadius: 4,
-                          ),
-                        ),
-                        label: 'Home',
-                      ),
-                      BottomNavigationBarItem(
-                          icon: ImageIcon(
-                            AssetImage("assets/navbar_icons/categories.png"),
-                            color: Colors.white,
-                            size: 20.sp,
-                          ),
-                          activeIcon: Padding(
-                            padding: EdgeInsets.all(0.5.h),
-                            child: CircleAvatar(
-                              backgroundColor: Colors.deepOrange,
-                              maxRadius: 4,
-                            ),
-                          ),
-                          label: 'Category'),
-                      BottomNavigationBarItem(
-                          icon: ImageIcon(
-                            AssetImage("assets/navbar_icons/shopping-cart.png"),
-                            color: Colors.white,
-                            size: 20.sp,
-                          ),
-                          activeIcon: Padding(
-                            padding: EdgeInsets.all(0.5.h),
-                            child: CircleAvatar(
-                              backgroundColor: Colors.deepOrange,
-                              maxRadius: 4,
-                            ),
-                          ),
-                          label: 'Cart'),
-                      BottomNavigationBarItem(
-                          icon: Icon(Icons.business_center_outlined,
-                              color: Colors.white, size: 20.sp),
-                          activeIcon: const CircleAvatar(
-                              backgroundColor: Colors.deepOrange,
-                              maxRadius: 4),
-                          label: 'Hub'),
-                      BottomNavigationBarItem(
-                          icon: ImageIcon(
-                            AssetImage("assets/navbar_icons/user.png"),
-                            color: Colors.white,
-                            size: 20.sp,
-                          ),
-                          activeIcon: Padding(
-                            padding: EdgeInsets.all(0.5.h),
-                            child: CircleAvatar(
-                              backgroundColor: Colors.deepOrange,
-                              maxRadius: 4,
-                            ),
-                          ),
-                          label: 'Other'),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

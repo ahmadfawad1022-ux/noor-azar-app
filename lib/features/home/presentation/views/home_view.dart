@@ -2,8 +2,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:sizer/sizer.dart';
 
+import 'package:eshop/core/constant/colors.dart';
 import 'package:eshop/core/constant/images.dart';
 import 'package:eshop/core/error/failures.dart';
 import 'package:eshop/core/router/app_router.dart';
@@ -26,347 +26,425 @@ class _HomeViewState extends State<HomeView> {
   final ScrollController scrollController = ScrollController();
 
   void _scrollListener() {
-    double maxScroll = scrollController.position.maxScrollExtent;
-    double currentScroll = scrollController.position.pixels;
-    double scrollPercentage = 0.7;
-    if (currentScroll > (maxScroll * scrollPercentage)) {
-      if (context.read<ProductBloc>().state is ProductLoaded) {
-        context.read<ProductBloc>().add(const GetMoreProducts());
-      }
+    if (!scrollController.hasClients) return;
+
+    final position = scrollController.position;
+    if (position.maxScrollExtent <= 0) return;
+
+    if (position.pixels >= position.maxScrollExtent * 0.7 &&
+        context.read<ProductBloc>().state is ProductLoaded) {
+      context.read<ProductBloc>().add(const GetMoreProducts());
     }
   }
 
   @override
   void initState() {
-    scrollController.addListener(_scrollListener);
     super.initState();
+    scrollController.addListener(_scrollListener);
+  }
+
+  @override
+  void dispose() {
+    scrollController
+      ..removeListener(_scrollListener)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _search(String value) {
+    final filter = context.read<FilterCubit>();
+    filter.update(keyword: value);
+    context.read<ProductBloc>().add(
+      GetProducts(FilterProductParams(keyword: value)),
+    );
+  }
+
+  Widget _sectionHeading(String title, String subtitle) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 25, 20, 13),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: kLightTextColor,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            style: TextStyle(
+              fontSize: 13,
+              color: kLightTextColor.withOpacity(.65),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _marketplaceHeader() {
+    return Container(
+      color: kLightBackgroundColor,
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          BlocBuilder<UserBloc, UserState>(
+            builder: (context, state) {
+              if (state is UserLogged) {
+                return Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'WELCOME BACK',
+                            style: TextStyle(
+                              color: kLightPrimaryColor,
+                              fontSize: 10,
+                              letterSpacing: 1.4,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${state.user.firstName} ${state.user.lastName}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                              color: kLightTextColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () => Navigator.of(context)
+                          .pushNamed(AppRouter.userProfile),
+                      child: state.user.image != null
+                          ? CachedNetworkImage(
+                              imageUrl: state.user.image!,
+                              imageBuilder: (context, image) => CircleAvatar(
+                                radius: 23,
+                                backgroundImage: image,
+                              ),
+                              placeholder: (_, __) => const CircleAvatar(
+                                radius: 23,
+                                backgroundImage: AssetImage(kUserAvatar),
+                              ),
+                              errorWidget: (_, __, ___) => const CircleAvatar(
+                                radius: 23,
+                                backgroundImage: AssetImage(kUserAvatar),
+                              ),
+                            )
+                          : const CircleAvatar(
+                              radius: 23,
+                              backgroundImage: AssetImage(kUserAvatar),
+                            ),
+                    ),
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'NOOR AZAR INTERNATIONAL GATEWAY',
+                          style: TextStyle(
+                            color: kLightPrimaryColor,
+                            fontSize: 9,
+                            letterSpacing: 1.15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        SizedBox(height: 7),
+                        Text(
+                          'Discover products.',
+                          style: TextStyle(
+                            fontSize: 25,
+                            height: 1.15,
+                            fontWeight: FontWeight.w900,
+                            color: kLightTextColor,
+                          ),
+                        ),
+                        Text(
+                          'Connect with trusted suppliers.',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: kLightTextColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Sign in',
+                    onPressed: () =>
+                        Navigator.of(context).pushNamed(AppRouter.signIn),
+                    icon: const Icon(
+                      Icons.account_circle_outlined,
+                      size: 31,
+                      color: kLightPrimaryColor,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 22),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE9DFD8)),
+              boxShadow: [
+                BoxShadow(
+                  color: kLightPrimaryColor.withOpacity(.05),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                const SizedBox(width: 15),
+                const Icon(Icons.search, color: kLightPrimaryColor),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: context.read<FilterCubit>().searchController,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: _search,
+                    decoration: const InputDecoration(
+                      hintText: 'Search products, categories...',
+                      border: InputBorder.none,
+                      filled: false,
+                      contentPadding: EdgeInsets.symmetric(vertical: 16),
+                    ),
+                  ),
+                ),
+                BlocBuilder<FilterCubit, FilterProductParams>(
+                  builder: (context, state) {
+                    final count = context.read<FilterCubit>().getFiltersCount();
+                    return Stack(
+                      alignment: Alignment.topRight,
+                      children: [
+                        IconButton(
+                          tooltip: 'Filter products',
+                          onPressed: () =>
+                              Navigator.of(context).pushNamed(AppRouter.filter),
+                          icon: const Icon(
+                            Icons.tune_rounded,
+                            color: kLightPrimaryColor,
+                          ),
+                        ),
+                        if (count > 0)
+                          Positioned(
+                            right: 7,
+                            top: 5,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: const BoxDecoration(
+                                color: kLightSecondaryColor,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Text(
+                                '$count',
+                                style: const TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(width: 5),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF641D32), Color(0xFF843A4D)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'A WORLD OF OPPORTUNITY',
+                  style: TextStyle(
+                    color: Color(0xFFE8C98F),
+                    fontSize: 10,
+                    letterSpacing: 1.4,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'Discover products from\ntrusted businesses.',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    height: 1.25,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                SizedBox(height: 7),
+                Text(
+                  'Explore retail, wholesale and export opportunities.',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _productResults(ProductState state) {
+    if (state is ProductLoaded && state.products.isEmpty) {
+      return const SliverFillRemaining(
+        hasScrollBody: false,
+        child: AlertCard(
+          image: kEmpty,
+          message: 'No products found.',
+        ),
+      );
+    }
+
+    if (state is ProductError && state.products.isEmpty) {
+      if (state.failure is NetworkFailure) {
+        return SliverFillRemaining(
+          hasScrollBody: false,
+          child: AlertCard(
+            image: kNoConnection,
+            message: 'Network failure\nPlease try again.',
+            onClick: () => _search(
+              context.read<FilterCubit>().searchController.text,
+            ),
+          ),
+        );
+      }
+
+      return SliverFillRemaining(
+        hasScrollBody: false,
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                state.failure is ServerFailure
+                    ? Icons.cloud_off_outlined
+                    : Icons.inventory_2_outlined,
+                size: 54,
+                color: Colors.grey.shade400,
+              ),
+              const SizedBox(height: 12),
+              const Text('Products could not be loaded.'),
+              TextButton.icon(
+                onPressed: () => _search(
+                  context.read<FilterCubit>().searchController.text,
+                ),
+                icon: const Icon(Icons.refresh),
+                label: const Text('Try again'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final products = state.products;
+    final loadingMore = state is ProductLoading;
+
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      sliver: SliverGrid(
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          childAspectRatio: .57,
+          crossAxisSpacing: 13,
+          mainAxisSpacing: 17,
+        ),
+        delegate: SliverChildBuilderDelegate(
+          (context, index) {
+            if (index >= products.length) {
+              return Shimmer.fromColors(
+                baseColor: Colors.grey.shade200,
+                highlightColor: Colors.white,
+                child: const ProductCard(),
+              );
+            }
+            return ProductCard(product: products[index]);
+          },
+          childCount: products.length + (loadingMore ? 6 : 0),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Column(
-        mainAxisAlignment: MainAxisAlignment.start,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            color: Colors.white,
-            child: Column(
-              children: [
-                SizedBox(
-                  height: (MediaQuery.of(context).padding.top + 10),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: BlocBuilder<UserBloc, UserState>(
-                      builder: (context, state) {
-                    if (state is UserLogged) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: Row(
-                          children: [
-                            GestureDetector(
-                              onTap: () {
-                                Navigator.of(context)
-                                    .pushNamed(AppRouter.userProfile);
-                              },
-                              child: Text(
-                                "${state.user.firstName} ${state.user.lastName}",
-                                style: TextStyle(fontSize: 18.sp),
-                              ),
-                            ),
-                            const Spacer(),
-                            const SizedBox(
-                              width: 8,
-                            ),
-                            GestureDetector(
-                              onTap: () {
-                                Navigator.of(context)
-                                    .pushNamed(AppRouter.userProfile);
-                              },
-                              child: state.user.image != null
-                                  ? CachedNetworkImage(
-                                      imageUrl: state.user.image!,
-                                      imageBuilder: (context, image) =>
-                                          CircleAvatar(
-                                        radius: 18.sp,
-                                        backgroundImage: image,
-                                        backgroundColor: Colors.transparent,
-                                      ),
-                                    )
-                                  : CircleAvatar(
-                                      radius: 18.sp,
-                                      backgroundImage: AssetImage(kUserAvatar),
-                                      backgroundColor: Colors.transparent,
-                                    ),
-                            )
-                          ],
-                        ),
-                      );
-                    } else {
-                      return Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SizedBox(
-                                height: 8,
-                              ),
-                              Text(
-                                "Welcome,",
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 24.sp,
-                                ),
-                              ),
-                              Text(
-                                "E-Shop mobile store",
-                                style: TextStyle(
-                                    fontWeight: FontWeight.normal,
-                                    fontSize: 18.sp,
-                                ),
-                              ),
-                            ],
-                          ),
-                          GestureDetector(
-                            onTap: () {
-                              Navigator.of(context).pushNamed(AppRouter.signIn);
-                            },
-                            child: const Padding(
-                              padding: EdgeInsets.all(8.0),
-                              child: CircleAvatar(
-                                radius: 24.0,
-                                backgroundImage: AssetImage(kUserAvatar),
-                                backgroundColor: Colors.transparent,
-                              ),
-                            ),
-                          )
-                        ],
-                      );
-                    }
-                  }),
-                ),
-                Padding(
-                  padding: EdgeInsets.only(
-                    top: 1.h,
-                    left: 6.w,
-                    right: 6.w,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: BlocBuilder<FilterCubit, FilterProductParams>(
-                          builder: (context, state) {
-                            return TextField(
-                              autofocus: false,
-                              controller:
-                                  context.read<FilterCubit>().searchController,
-                              onChanged: (val) => setState(() {}),
-                              onSubmitted: (val) => context
-                                  .read<ProductBloc>()
-                                  .add(GetProducts(
-                                      FilterProductParams(keyword: val))),
-                              decoration: InputDecoration(
-                                  contentPadding: EdgeInsets.only(
-                                    left: 16.sp,
-                                    bottom: 16.sp,
-                                    top: 18.sp,
-                                  ),
-                                  prefixIcon: const Padding(
-                                    padding: EdgeInsets.only(left: 8),
-                                    child: Icon(Icons.search),
-                                  ),
-                                  suffixIcon: context
-                                          .read<FilterCubit>()
-                                          .searchController
-                                          .text
-                                          .isNotEmpty
-                                      ? Padding(
-                                          padding:
-                                              const EdgeInsets.only(right: 8),
-                                          child: IconButton(
-                                              onPressed: () {
-                                                context
-                                                    .read<FilterCubit>()
-                                                    .searchController
-                                                    .clear();
-                                                context
-                                                    .read<FilterCubit>()
-                                                    .update(keyword: '');
-                                              },
-                                              icon: const Icon(Icons.clear)),
-                                        )
-                                      : null,
-                                  border: const OutlineInputBorder(),
-                                  hintText: "Search Product",
-                                  fillColor: Colors.grey.shade100,
-                                  filled: true,
-                                  focusedBorder: OutlineInputBorder(
-                                      borderSide: const BorderSide(
-                                          color: Colors.white, width: 3.0),
-                                      borderRadius:
-                                          BorderRadius.circular(16.sp)),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(16.sp),
-                                    borderSide: const BorderSide(
-                                      color: Colors.white,
-                                      width: 3.0,
-                                    ),
-                                  )),
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(
-                        width: 8,
-                      ),
-                      SizedBox(
-                        width: 55,
-                        child: BlocBuilder<FilterCubit, FilterProductParams>(
-                          builder: (context, state) {
-                            return Badge(
-                              alignment: AlignmentDirectional.topEnd,
-                              label: Text(
-                                context
-                                    .read<FilterCubit>()
-                                    .getFiltersCount()
-                                    .toString(),
-                                style: const TextStyle(color: Colors.black87),
-                              ),
-                              isLabelVisible: context
-                                      .read<FilterCubit>()
-                                      .getFiltersCount() !=
-                                  0,
-                              backgroundColor: Theme.of(context).primaryColor,
-                              child: InputFormButton(
-                                color: Colors.black87,
-                                onClick: () {
-                                  Navigator.of(context)
-                                      .pushNamed(AppRouter.filter);
-                                },
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(
-                  height: 1.h,
-                )
-              ],
-            ),
+      backgroundColor: kLightBackgroundColor,
+      body: RefreshIndicator(
+        color: kLightPrimaryColor,
+        onRefresh: () async {
+          context.read<ProductBloc>().add(
+            const GetProducts(FilterProductParams()),
+          );
+        },
+        child: CustomScrollView(
+          controller: scrollController,
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
           ),
-          Expanded(
-            child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: BlocBuilder<ProductBloc, ProductState>(
-                    builder: (context, state) {
-                  //Result Empty and No Error
-                  if (state is ProductLoaded && state.products.isEmpty) {
-                    return const AlertCard(
-                      image: kEmpty,
-                      message: "Products not found!",
-                    );
-                  }
-                  //Error and no preloaded data
-                  if (state is ProductError && state.products.isEmpty) {
-                    if (state.failure is NetworkFailure) {
-                      return AlertCard(
-                        image: kNoConnection,
-                        message: "Network failure\nTry again!",
-                        onClick: () {
-                          context.read<ProductBloc>().add(GetProducts(
-                              FilterProductParams(
-                                  keyword: context
-                                      .read<FilterCubit>()
-                                      .searchController
-                                      .text)));
-                        },
-                      );
-                    }
-                    return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          if (state.failure is ServerFailure)
-                            Image.asset(
-                              'assets/status_image/internal-server-error.png',
-                              width: MediaQuery.of(context).size.width * 0.7,
-                            ),
-                          if (state.failure is CacheFailure)
-                            Image.asset(
-                              'assets/status_image/no-connection.png',
-                              width: MediaQuery.of(context).size.width * 0.7,
-                            ),
-                          Text(
-                            "Products not found!",
-                            style: TextStyle(color: Colors.grey.shade600),
-                          ),
-                          IconButton(
-                              color: Colors.grey.shade600,
-                              onPressed: () {
-                                context.read<ProductBloc>().add(GetProducts(
-                                    FilterProductParams(
-                                        keyword: context
-                                            .read<FilterCubit>()
-                                            .searchController
-                                            .text)));
-                              },
-                              icon: const Icon(Icons.refresh)),
-                          SizedBox(
-                            height: MediaQuery.of(context).size.height * 0.1,
-                          )
-                        ],
-                      ),
-                    );
-                  }
-                  return RefreshIndicator(
-                    onRefresh: () async {
-                      context
-                          .read<ProductBloc>()
-                          .add(const GetProducts(FilterProductParams()));
-                    },
-                    child: GridView.builder(
-                      itemCount: state.products.length +
-                          ((state is ProductLoading) ? 10 : 0),
-                      controller: scrollController,
-                      padding: EdgeInsets.only(
-                          top: 18,
-                          left: 20,
-                          right: 20,
-                          bottom: (80 + MediaQuery.of(context).padding.bottom)),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        childAspectRatio: 0.55,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 20,
-                      ),
-                      physics: const BouncingScrollPhysics(),
-                      shrinkWrap: true,
-                      itemBuilder: (BuildContext context, int index) {
-                        if (state.products.length > index) {
-                          return ProductCard(
-                            product: state.products[index],
-                          );
-                        } else {
-                          return Shimmer.fromColors(
-                            baseColor: Colors.grey.shade100,
-                            highlightColor: Colors.white,
-                            child: const ProductCard(),
-                          );
-                        }
-                      },
-                    ),
-                  );
-                })),
-          )
-        ],
+          slivers: [
+            SliverToBoxAdapter(
+              child: _marketplaceHeader(),
+            ),
+            SliverToBoxAdapter(
+              child: _sectionHeading(
+                'Explore products',
+                'Discover products available across the marketplace.',
+              ),
+            ),
+            BlocBuilder<ProductBloc, ProductState>(
+              builder: (context, state) => _productResults(state),
+            ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 85 + MediaQuery.of(context).padding.bottom,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
