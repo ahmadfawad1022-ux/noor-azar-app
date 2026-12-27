@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:eshop/features/home/presentation/views/main_view.dart';
 import 'odoo_auth_service.dart';
+import 'odoo_registration_view.dart';
 
 class LoginGate extends StatefulWidget {
   const LoginGate({super.key});
@@ -113,6 +114,14 @@ class _LoginGateState extends State<LoginGate> {
                   ),
                   onPressed: _busy ? null : _login,
                   child: Text(_busy ? 'Signing in…' : 'Sign in'),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF641D32)),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const OdooRegistrationView()),
+                  ),
+                  child: const Text('Create an account'),
                 ),
                 const SizedBox(height: 16),
                 const Text(
