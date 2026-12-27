@@ -73,8 +73,8 @@ void main() {
   group('getUser', () {
     test('should return a UserModel when it is available', () async {
       /// Arrange
-      when(() => mockSecureStorage.deleteAll())
-          .thenAnswer((_) => Future<void>.value());
+      when(() => mockSecureStorage.delete(key: cachedToken))
+          .thenAnswer((_) async {});
       when(() => mockSharedPreferences.getBool('first_run'))
           .thenAnswer((_) => true);
       when(() => mockSharedPreferences.setBool('first_run', false))
@@ -134,7 +134,7 @@ void main() {
       await userLocalDataSource.clearCache();
 
       /// Assert
-      verify(() => mockSecureStorage.deleteAll()).called(1);
+      verify(() => mockSecureStorage.delete(key: cachedToken)).called(1);
       verify(() => mockSharedPreferences.remove(cachedUser)).called(1);
     });
   });
