@@ -84,26 +84,37 @@ class OdooAuthService {
     }
     _sessionId = null;
     _uid = null;
-    final result = await _rpc('/web/session/authenticate', {
-      'db': _database,
-      'login': login.trim(),
-      'password': password,
-    });
-    final uid = result['uid'];
+    final response = await _client
+        .post(
+          Uri.parse('$_baseUrl/web/session/authenticate'),
+          headers: const {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'jsonrpc': '2.0',
+            'method': 'call',
+            'params': {
+              'db': _database,
+              'login': login.trim(),
+              'password': password,
+            },
+          }),
+        )
+        .timeout(const Duration(seconds: 25));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw const OdooAuthException('The server could not complete sign in.');
+    }
+    final decoded = jsonDecode(response.body);
+    final result = decoded is Map<String, dynamic> ? decoded['result'] : null;
+    final uid = result is Map ? result['uid'] : null;
     final cookie = RegExp(r'session_id=([^;]+)')
-        .firstMatch((_lastSetCookie ?? ''))
+        .firstMatch(response.headers['set-cookie'] ?? '')
         ?.group(1);
-    // Some HTTP clients expose Set-Cookie only on the response. The
-    // authenticate method below captures it through the dedicated request.
-    if (uid is! int || cookie == null || cookie.isEmpty) {
+    if (uid is! int || uid <= 0 || cookie == null || cookie.isEmpty) {
       throw const OdooAuthException('Sign in failed. Check your email and password.');
     }
     _uid = uid;
     _sessionId = cookie;
     await _storage.write(key: _sessionKey, value: cookie);
   }
-
-  String? _lastSetCookie;
 
   Future<void> restoreSession() async {
     final saved = await _storage.read(key: _sessionKey);
